@@ -1,0 +1,18 @@
+[
+  {
+    "role": "user",
+    "text": "what is patient name ?"
+  },
+  {
+    "role": "bot",
+    "text": "Lyubochka Svetka"
+  },
+  {
+    "role": "user",
+    "text": "who gave this reports?"
+  },
+  {
+    "role": "bot",
+    "text": "The report was given by Sterling Accuris Buddy."
+  }
+]

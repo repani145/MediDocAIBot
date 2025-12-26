@@ -1,0 +1,42 @@
+[
+  {
+    "role": "user",
+    "text": "what is patient name?"
+  },
+  {
+    "role": "bot",
+    "text": "John Doe"
+  },
+  {
+    "role": "user",
+    "text": "summerise report?"
+  },
+  {
+    "role": "bot",
+    "text": "Here's a summary of the report:\n\nPatient: John Doe\nAge: 45\nGender: Male\n\n**Final Diagnosis:** Hypertension with Type 2 Diabetes\n\n**Condition at Discharge:** Stable\n\n**Medications:**\n\n- Amlodipine 5mg (once daily)\n- Metformin 500mg (twice daily)\n- Atorvastatin 10mg (once daily)\n\n**Follow-up Advice:** Review after 30 days with blood pressure and blood sugar reports.\n\n**Blood Test Results (01-Jan-2025):**\n\n- Hemoglobin: 11.2 g/dL (normal)\n- WBC Count: 7,800 cells/mm\u00b3 (normal)\n- Platelets: 2.1 lakhs/mm\u00b3 (normal)\n- Fasting Blood Sugar: 145 mg/dL (high)\n- Total Cholesterol: 220 mg/dL (high)\n\n**Cardiac Evaluation:**\n\n- Blood Pressure: 150 / 95 mmHg (high)\n- Heart Rate: 92 bpm (normal)\n- ECG Result: Mild ST-T changes observed\n- ECHO: Normal LV function, EF = 55% (normal)"
+  },
+  {
+    "role": "user",
+    "text": "what is his diagnosis?"
+  },
+  {
+    "role": "bot",
+    "text": "Stage 1 Hypertension."
+  },
+  {
+    "role": "user",
+    "text": "what is ai?"
+  },
+  {
+    "role": "bot",
+    "text": "There is no information about \"AI\" in the provided context."
+  },
+  {
+    "role": "user",
+    "text": "who gave this report?"
+  },
+  {
+    "role": "bot",
+    "text": "Unfortunately, the context does not mention who gave this report. It only contains the medical reports of John Doe."
+  }
+]

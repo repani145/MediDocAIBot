@@ -1,0 +1,13 @@
+# Python virtual environment internals
+Lib/
+Scripts/
+Include/
+share/
+pyvenv.cfg
+
+# Environment variables
+.env
+
+# Python cache
+__pycache__/
+*.pyc

@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Document Chat</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<style>
+body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+    background: #f5f5f5;
+}
+.app {
+    display: flex;
+    height: 100vh;
+}
+
+/* LEFT PANEL */
+.sidebar {
+    width: 300px;
+    background: #ffffff;
+    border-right: 1px solid #ddd;
+    padding: 15px;
+}
+.upload-box {
+    border: 2px dashed #bbb;
+    padding: 20px;
+    text-align: center;
+    cursor: pointer;
+    margin-bottom: 20px;
+}
+.collection {
+    padding: 10px;
+    border: 1px solid #eee;
+    border-radius: 5px;
+    margin-bottom: 8px;
+    cursor: pointer;
+}
+.collection:hover {
+    background: #f0f0f0;
+}
+.collection.active {
+    background: #e6f0ff;
+    border-color: #007bff;
+}
+
+/* RIGHT PANEL */
+.chat-panel {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+}
+.chat-header {
+    padding: 15px;
+    border-bottom: 1px solid #ddd;
+    background: #fff;
+}
+.chat-messages {
+    flex: 1;
+    padding: 20px;
+    overflow-y: auto;
+
+    display: flex;              /* 🔑 REQUIRED */
+    flex-direction: column;     /* stack messages vertically */
+}
+
+.message {
+    max-width: 70%;
+    padding: 10px 14px;
+    border-radius: 10px;
+    margin-bottom: 10px;
+}
+.user {
+    background: #f1f1f1;
+    align-self: flex-start;
+    border-top-left-radius: 0;
+}
+
+.bot {
+    background: #dcf8c6;
+    align-self: flex-end;
+    border-top-right-radius: 0;
+}
+
+.chat-input {
+    display: flex;
+    padding: 10px;
+    background: #fff;
+    border-top: 1px solid #ddd;
+}
+.chat-input input {
+    flex: 1;
+    padding: 10px;
+}
+.chat-input button {
+    padding: 10px 20px;
+}
+.disabled {
+    opacity: 0.5;
+    pointer-events: none;
+}
+</style>
+</head>
+
+<body>
+<div class="app">
+    <input type="hidden" id="csrfToken" value="{{ csrf_token }}">
+
+    <!-- LEFT PANEL -->
+    <div class="sidebar">
+        <h3>Documents</h3>
+
+        <div class="upload-box" onclick="document.getElementById('fileInput').click()">
+            Click to upload document
+        </div>
+
+        <input type="file" id="fileInput" hidden>
+        <div id="collections"></div>
+    </div>
+
+    <!-- RIGHT PANEL -->
+    <div class="chat-panel">
+        <div class="chat-header" id="chatHeader">
+            Select a collection to start chatting
+        </div>
+
+        <div class="chat-messages" id="chatMessages">
+            <p style="color:#888">Waiting for interaction...</p>
+        </div>
+
+        <form class="chat-input disabled" id="chatInput" onsubmit="sendMessage(event)">
+    <input type="text" id="question" placeholder="Ask a question...">
+    <button type="submit">Send</button>
+</form>
+
+    </div>
+</div>
+
+<script>
+let selectedCollection = null;
+const fileInput = document.getElementById("fileInput");
+
+/* -------------------------
+   LOAD COLLECTIONS
+------------------------- */
+function loadCollections() {
+    fetch("/app/collections/")
+        .then(res => res.json())
+        .then(data => {
+            const container = document.getElementById("collections");
+            container.innerHTML = "";
+
+            data.forEach(c => {
+                const div = document.createElement("div");
+                div.className = "collection";
+                div.innerText = c.name;
+                div.onclick = () => selectCollection(c.name, div);
+                container.appendChild(div);
+            });
+        })
+        .catch(err => console.error("Failed to load collections:", err));
+}
+loadCollections();
+
+/* -------------------------
+   FILE UPLOAD
+------------------------- */
+fileInput.addEventListener("change", () => {
+    const file = fileInput.files[0];
+    if (!file) return;
+
+    const collectionName = prompt("Enter collection name:");
+    if (!collectionName) return;
+
+    const formData = new FormData();
+    formData.append("file", file);
+    formData.append("collection_name", collectionName);
+
+    fetch("/app/upload/", {
+        method: "POST",
+        headers: {
+            "X-CSRFToken": document.getElementById("csrfToken").value
+        },
+        body: formData
+    })
+    .then(res => res.json())
+    .then(() => {
+        alert("Upload successful");
+        loadCollections();
+    })
+    .catch(err => console.error("Upload failed:", err));
+
+    fileInput.value = "";
+});
+
+/* -------------------------
+   SELECT COLLECTION
+------------------------- */
+function selectCollection(name, el) {
+    selectedCollection = name;
+
+    document.getElementById("chatHeader").innerText = name;
+    document.getElementById("chatInput").classList.remove("disabled");
+
+    document.querySelectorAll(".collection")
+        .forEach(c => c.classList.remove("active"));
+
+    el.classList.add("active");
+
+    loadChatHistory(name);
+}
+
+function loadChatHistory(collectionName) {
+    fetch(`/app/chat/history/${collectionName}/`)
+        .then(res => res.json())
+        .then(data => {
+            const chatBox = document.getElementById("chatMessages");
+            chatBox.innerHTML = "";
+
+            data.data.forEach(msg => {
+                addMessage(msg.text, msg.role);
+            });
+        })
+        .catch(err => console.error("Chat history error:", err));
+}
+
+
+// function selectCollection(name, el) {
+//     selectedCollection = name;
+//     document.getElementById("chatHeader").innerText = name;
+//     document.getElementById("chatInput").classList.remove("disabled");
+
+//     document.querySelectorAll(".collection")
+//         .forEach(c => c.classList.remove("active"));
+
+//     el.classList.add("active");
+//     document.getElementById("chatMessages").innerHTML = "";
+// }
+
+/* -------------------------
+   SEND CHAT MESSAGE
+------------------------- */
+function sendMessage() {
+    event.preventDefault();
+    const input = document.getElementById("question");
+    const msg = input.value.trim();
+    if (!msg || !selectedCollection) return;
+
+    addMessage(msg, "user");
+    input.value = "";
+
+    fetch("/app/chat/", {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json",
+            "X-CSRFToken": document.getElementById("csrfToken").value
+        },
+        body: JSON.stringify({
+            collection_name: selectedCollection,
+            query: msg
+        })
+    })
+    .then(res => res.json())
+    .then(data => {
+    if (data.success && data.data && data.data.answer) {
+        addMessage(data.data.answer, "bot");   // ✅ REAL-TIME RESPONSE
+    } else {
+        addMessage(data.message || "No response", "bot");
+    }
+})
+    .catch(err => {
+        console.error("Chat error:", err);
+        addMessage("Error occurred", "bot");
+    });
+
+    
+}
+
+/* -------------------------
+   ADD MESSAGE
+------------------------- */
+function addMessage(text, role) {
+    const div = document.createElement("div");
+    div.className = "message " + role;
+    div.innerText = text;
+    document.getElementById("chatMessages").appendChild(div);
+}
+
+</script>
+
+</body>
+</html>
